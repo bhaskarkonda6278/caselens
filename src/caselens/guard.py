@@ -167,7 +167,8 @@ _SPEAKERS = [
                             r"[^.;]{0,120}?\b(state[sd]?|note[sd]?|show[s]?|indicate[sd]?|describe[sd]?|sa(?:y|ys|id))\b",
                             re.I)),
     ("third_party", re.compile(
-        r"\b(respondents?|customers?|competitors?|third part(?:y|ies)|suppliers?|vendors?|publishers?)\b(?:(?!\bparties\b)[^.;]){0,60}?"
+        r"\b(respondents?|customers?|competitors?|third part(?:y|ies)|suppliers?|vendors?|publishers?)\b"
+        r"(?:(?!\bparties\b)[^.;]){0,60}?"
         r"\b(told|said|considered|indicated|noted|viewed|expressed|explained|submitted|identified|stated)\b", re.I)),
     ("parties", re.compile(
         r"\b(submit(?:s|ted)?|argue[sd]?|contend(?:s|ed)?) (?:[\w-]+ ){0,4}?that\b|\bin the parties[’'] view\b", re.I)),
@@ -181,7 +182,8 @@ def speaker_in(context: str) -> str | None:
     """Whose words a quote plainly is, read from the start of its own sentence or list. None when it is not plain."""
     opening, _, rest = context.rpartition(" ... ")
     head, _, quote = rest.partition("<<")
-    clause = "" if re.search(r"[.!?][\"'’”)]*[\d,]*\s*$", head) else re.split(r"[.!?][’”)]*[\d,]*\s+(?=[A-Z])", head)[-1]
+    ended = re.search(r"[.!?][\"'’”)]*[\d,]*\s*$", head)
+    clause = "" if ended else re.split(r"[.!?][’”)]*[\d,]*\s+(?=[A-Z])", head)[-1]
     # The quote's own first words count too: "Most respondents indicated ...".
     text = f"{opening} {clause}{' '.join(quote.split()[:8])}"
     if _CMA_VOICE.search(text):
