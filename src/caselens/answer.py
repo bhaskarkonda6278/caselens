@@ -15,7 +15,7 @@ import time
 import httpx
 
 from . import config
-from .guard import HOLDERS, check_audit, check_claim, context_of, locate, screen, speaker_in
+from .guard import HOLDERS, check_audit, check_claim, context_of, holder_of, locate, screen
 from .search import Filters, Hit, Index
 
 NOT_FOUND = "The indexed CMA documents do not support an answer to this question."
@@ -165,7 +165,7 @@ def answer(index: Index, question: str, filters: Filters | None = None, k: int =
                 if why:
                     fail(c, why)
                 else:
-                    h, holder = c["hit"], speaker_in(c["context"]) or verdicts[i]["holder"]
+                    h, holder = c["hit"], holder_of(verdicts[i], c["context"])
                     kept.append({"text": c["text"], "quote": c["quote"], "view": HOLDERS[holder],
                                  "passage_id": h.id, "citation": h.citation, "url": h.url})
         out["rejected"] += failures

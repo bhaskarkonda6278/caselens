@@ -141,7 +141,7 @@ HOLDERS = {"cma": "the CMA", "parties": "the merging parties", "third_party": "a
 def lead_in(text: str) -> str:
     """The opening words of the list that the end of ``text`` sits in, such as 'ABF submitted that:'."""
     items = list(re.finditer(r"(?:^|[\s;:.])\((?:[a-z]|[ivx]+)\)\s", text))
-    if not items or re.search(r"[.!?]\s+[A-Z]", text[items[-1].end():]):
+    if not items or re.search(r"[.!?][’”)]*[\d,]*\s+([A-Z]|$)", text[items[-1].end():] + " "):
         return ""  # no list, or the list ended before this point
     starts = list(re.finditer(r"([^.;:]{3,300}):\s*\(a\)\s", text))
     return re.sub(r"^[\d,\s]+", "", starts[-1].group(1)).strip() + ":" if starts else ""
@@ -167,10 +167,12 @@ _SPEAKERS = [
                             r"[^.;]{0,120}?\b(state[sd]?|note[sd]?|show[s]?|indicate[sd]?|describe[sd]?|sa(?:y|ys|id))\b",
                             re.I)),
     ("third_party", re.compile(
-        r"\b(respondents?|customers?|competitors?|third part(?:y|ies)|suppliers?|vendors?|publishers?)\b[^.;]{0,60}?"
+        r"\b(respondents?|customers?|competitors?|third part(?:y|ies)|suppliers?|vendors?|publishers?)\b(?:(?!\bparties\b)[^.;]){0,60}?"
         r"\b(told|said|considered|indicated|noted|viewed|expressed|explained|submitted|identified|stated)\b", re.I)),
-    ("parties", re.compile(r"\b(submit(?:s|ted)?|argue[sd]?|contend(?:s|ed)?)\b|\bin the parties[’'] view\b", re.I)),
+    ("parties", re.compile(
+        r"\b(submit(?:s|ted)?|argue[sd]?|contend(?:s|ed)?) (?:[\w-]+ ){0,4}?that\b|\bin the parties[’'] view\b", re.I)),
 ]
+_DOCUMENT = re.compile(r"\b(e-?mails?|briefing|documents?|slides?|presentation|board papers?|minutes|report)\b", re.I)
 _CMA_VOICE = re.compile(
     r"\b(the CMA|we) (also |therefore |has |have )?(consider|found|find|believe|conclude|note|assess)", re.I)
 
@@ -179,12 +181,20 @@ def speaker_in(context: str) -> str | None:
     """Whose words a quote plainly is, read from the start of its own sentence or list. None when it is not plain."""
     opening, _, rest = context.rpartition(" ... ")
     head, _, quote = rest.partition("<<")
-    clause = "" if re.search(r"[.!?][\"'’”)]*\s*$", head) else re.split(r"(?<=[.!?])\s+(?=[A-Z])", head)[-1]
+    clause = "" if re.search(r"[.!?][\"'’”)]*[\d,]*\s*$", head) else re.split(r"[.!?][’”)]*[\d,]*\s+(?=[A-Z])", head)[-1]
     # The quote's own first words count too: "Most respondents indicated ...".
     text = f"{opening} {clause}{' '.join(quote.split()[:8])}"
     if _CMA_VOICE.search(text):
         return None
     return next((holder for holder, pattern in _SPEAKERS if pattern.search(text)), None)
+
+
+def holder_of(verdict: dict, context: str = "") -> str:
+    """The label shown to the reader. The decision's own words win over the auditor's guess."""
+    holder = speaker_in(context) or verdict["holder"]
+    if holder == "document" and context and not _DOCUMENT.search(context):
+        return "fact"  # the auditor called the decision itself a document
+    return holder
 
 
 def check_audit(claim_text: str, verdict: dict | None, context: str = "") -> str | None:
@@ -194,7 +204,7 @@ def check_audit(claim_text: str, verdict: dict | None, context: str = "") -> str
     """
     if not isinstance(verdict, dict) or verdict.get("holder") not in HOLDERS:
         return "could not be audited"
-    holder = speaker_in(context) or verdict["holder"]
+    holder = holder_of(verdict, context)
     if _CMA_SAYS.search(claim_text) and holder not in ("cma", "fact"):
         return f"credits the CMA with a view held by {HOLDERS[holder]}"
     if verdict.get("supported") is not True or verdict.get("added"):

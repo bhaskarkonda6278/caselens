@@ -5,6 +5,7 @@ from caselens.guard import (
     check_audit,
     check_claim,
     context_of,
+    holder_of,
     looks_like_instruction,
     quote_in,
     screen,
@@ -112,3 +113,16 @@ def test_audit_fails_closed():
     for verdict in (None, {}, "x", {"holder": "me", "supported": True}, {"holder": "cma"},
                     {"holder": "cma", "supported": "true"}):
         assert check_audit("Entry would take four years.", verdict)
+
+
+def test_a_finished_list_does_not_colour_the_next_sentence():
+    before = "The Parties submitted that: (a) prices were low; or (b) the overlap ended before 2022.116"
+    context = context_of("sugar is a homogenous product and price matters most", "As explained, sugar is a homogenous "
+                         "product and price matters most.", before)
+    assert speaker_in(context) is None
+
+
+def test_the_decision_itself_is_not_a_company_document():
+    verdict = {"holder": "document", "supported": True}
+    assert holder_of(verdict, "Topps acquired CTD <<for a total consideration of £9 million>>") == "fact"
+    assert holder_of(verdict, "An internal document gives <<a total consideration of £9 million>>") == "document"
