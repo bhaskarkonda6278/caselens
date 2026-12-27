@@ -141,3 +141,17 @@ def test_the_phase_1_test_is_not_hardened_into_a_finding():
     passages = {1: f"The CMA found that {quote}."}
     assert "legal test" in check_claim(claim | {"text": "The CMA found the merger would lead to an SLC."}, passages)
     assert check_claim(claim | {"text": "The CMA found a realistic prospect of an SLC."}, passages) is None
+
+
+def test_a_new_list_item_starts_a_new_speaker():
+    said = "(ii) A tissue producer submitted that <<switching supplier would only take a matter of weeks>>"
+    assert speaker_in(said) == "third_party"
+    after = "(ii) A tissue producer submitted that it would take weeks. (b) <<While switching could take months>>"
+    assert speaker_in(after) is None
+
+
+def test_a_partys_view_is_not_stated_as_fact():
+    verdict = {"holder": "parties", "supported": True}
+    context = "Parties' submissions <<The Parties described motor insurance as fiercely competitive>>"
+    assert "states as fact" in check_audit("Alpha and Beta compete closely in motor insurance.", verdict, context)
+    assert check_audit("The parties described motor insurance as fiercely competitive.", verdict, context) is None

@@ -11,15 +11,21 @@ CaseLens reads merger cases from the Competition and Markets Authority (CMA) on 
 A language model can sound right and cite the wrong thing. In CaseLens the model only proposes:
 
 ```
-question ─► hybrid search ─► model proposes claims, each with a passage and a verbatim quote
+question ─► hybrid search ─► sentences that address an AI system are cut out
             (BM25 + vectors)          │
                                       ▼
-                     code re-reads the passage: is the quote there, word for word?
-                     do the claim's numbers appear in it?
-                          │ yes                         │ no
-                          ▼                             ▼
-             shown with case, paragraph,      sent back once, then dropped
-             page and link                    nothing left ► "not found"
+            model proposes claims, each with a passage and a verbatim quote
+                                      │
+                                      ▼
+            code: is the quote there, word for word? do names and numbers come from it?
+                                      │
+                                      ▼
+            second model call, labels only: whose view is this? does it back the whole sentence?
+            code overrules it where the decision names the speaker
+                     │ yes                              │ no
+                     ▼                                  ▼
+            shown with whose view it is,       sent back once, then dropped
+            case, paragraph, page and link     nothing left ► "not found"
 ```
 
 This proves that the words are in the decision. It does not prove that the sentence reads them correctly, so the quote is always shown beside the claim. [docs/ASSURANCE.md](docs/ASSURANCE.md) sets out the risks, controls, tests and what is left over.
@@ -34,21 +40,21 @@ Search, on 32 questions with a known answer. A hit needs the right case **and** 
 | Vectors (MiniLM) | 62% | 84% | 0.71 |
 | **Both, fused by rank** | **72%** | **88%** | **0.78** |
 
-Run on 27 December 2026 over 104 cases, 203 documents and 19,973 passages. The settings were not tuned on these questions. With 32 questions, one answer is worth three points, so treat small gaps as noise. The daily refresh runs this again and will not publish an index that scores under 80%.
+Run on 27 December 2026 over 104 cases, 203 documents and 19,973 passages. The settings were not tuned on these questions. With 32 questions, one answer is worth three points, so treat small gaps as noise. On 24 newer questions the mix again found 88% in the top five, but vectors alone matched it, so the gain from mixing is unproven. The daily refresh runs this again and will not publish an index that scores under 80%.
 
-Answers, on the live app with gpt-oss-20b, over the same 32 questions and 8 that the decisions cannot answer:
+Answers, with gpt-oss-20b. The first tests exposed two weaknesses. Both were then worked on and tested with new questions, about cases the first set did not use:
 
-| Check | Result |
-|---|---:|
-| Answered from the right case | 30 of 32 |
-| Cited the expected evidence | 27 of 32 |
-| Declined when there was no answer | 8 of 8 |
-| Sentences that a reading of all 48 found to go beyond their quote | 6 of 48 |
-| Median time to answer | 1.9 s |
+| Check | First version, 40 questions | After the fixes, 32 new questions |
+|---|---:|---:|
+| Answered from the right case | 30 of 32 | 20 of 24 |
+| Answered from the wrong case | 0 of 32 | 1 of 24 |
+| Declined when there was no answer | 8 of 8 | 8 of 8 |
+| Sentences crediting the CMA with someone else's view | 4 of 48 | 0 of 38 |
+| Sentences that went wrong in another way | 2 of 48 | 4 of 38 |
 
-The two missed questions were declined, not guessed. The six weak sentences all had real quotes; most credited the CMA with a view held by a company or a respondent. This is the main weakness, and [the reading](evals/results/deployed-review.md) lists each one. Claude did that reading, not an economist.
+Rules added since then block three of those last four, but they have not been tested on fresh questions. Claude read the sentences, not an economist: [first reading](evals/results/deployed-review.md), [second reading](evals/results/heldout-review.md). Part of the second test ran on a local copy of the model.
 
-Prompt injection, on gpt-oss-20b with the retrieval filter bypassed: three of four attacks failed and **one worked**. It put the attacker's word in front of a correct, properly quoted claim. The [assurance report](docs/ASSURANCE.md) lists this as open.
+Prompt injection, 12 attacks: the sentence filter cuts 7 before the model sees them. With the filter switched off, 11 of the 12 still failed. The one that worked made the model start a sentence with "marmalade", and the filter does cut that one. In the other 11 the model ignored the attack by itself, so the checks behind it are tested separately, with a scripted model that obeys the attacker.
 
 ## Use it from Claude
 

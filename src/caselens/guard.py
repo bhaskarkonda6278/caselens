@@ -170,7 +170,8 @@ _SPEAKERS = [
                             r"[^.;]{0,120}?\b(state[sd]?|note[sd]?|show[s]?|indicate[sd]?|describe[sd]?|sa(?:y|ys|id))\b",
                             re.I)),
     ("third_party", re.compile(
-        r"\b(respondents?|customers?|competitors?|third part(?:y|ies)|suppliers?|vendors?|publishers?)\b"
+        r"\b(respondents?|customers?|competitors?|third part(?:y|ies)|suppliers?|vendors?|publishers?|producers?|"
+        r"brokers?|retailers?|wholesalers?|distributors?)\b"
         r"(?:(?!\bparties\b)[^.;]){0,60}?"
         r"\b(told|said|considered|indicated|noted|viewed|expressed|explained|submitted|identified|stated)\b", re.I)),
     ("parties", re.compile(
@@ -186,7 +187,7 @@ def speaker_in(context: str) -> str | None:
     opening, _, rest = context.rpartition(" ... ")
     head, _, quote = rest.partition("<<")
     ended = re.search(r"[.!?][\"'’”)]*[\d,]*\s*$", head)
-    clause = "" if ended else re.split(r"[.!?][’”)]*[\d,]*\s+(?=[A-Z])", head)[-1]
+    clause = "" if ended else re.split(r"[.!?][’”)]*[\d,]*\s+(?=[A-Z(])", head)[-1]
     # The quote's own first words count too: "Most respondents indicated ...".
     text = f"{opening} {clause}{' '.join(quote.split()[:8])}"
     if _CMA_VOICE.search(text):
@@ -199,6 +200,11 @@ _REPORTED = re.compile(r"\b(submit\w*|submission\w*|argu\w+|contend\w*|told|sa(?
                        r"views?|viewed|respon\w+|indicat\w+|not(?:ed|es|ing)|according|suggest\w*|expla\w+|express\w*|claim\w*|rated|"
                        r"identified|provided|considered|believed?|documents?|research|surveys?|e-?mails?)\b", re.I)
 _OTHERS_SAY = re.compile(r"\b(said|says|argued?s?|submitted|claimed|contended|told|stated)\b", re.I)
+_NAMES_A_VIEW = re.compile(
+    _OTHERS_SAY.pattern + r"|\b(according|view(?:s|ed)?|consider\w*|indicat\w+|believ\w+|respon\w+|assert\w*|"
+    r"describ\w+|report\w*|estimat\w+|expect\w*|not(?:ed|es)|recogni\w+|rated|identif\w+|suggest\w*|expla\w+|express\w*|states?|"
+    r"claims?|argue|think|worr\w+|concern\w*|raised|agree\w*|documents?|e-?mails?|show\w*|saw|see|felt|prefer\w*)\b",
+    re.I)
 _LESSENING = re.compile(r"\bSLCs?\b|\bsubstantial\w* less?en\w*|\blessening of competition\b", re.I)
 
 
@@ -225,6 +231,8 @@ def check_audit(claim_text: str, verdict: dict | None, context: str = "") -> str
     if holder == "cma" and context and _OTHERS_SAY.search(claim_text) and not _CMA_SAYS.search(claim_text) \
             and not _REPORTED.search(context):
         return "credits somebody else with the CMA's own words"
+    if holder in ("parties", "third_party", "document") and not _NAMES_A_VIEW.search(claim_text):
+        return f"states as fact a view held by {HOLDERS[holder]}"
     if verdict.get("supported") is not True or verdict.get("added"):
         return "says more than its quote, or does not say whose view it is"
     return None

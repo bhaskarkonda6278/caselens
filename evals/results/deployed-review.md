@@ -13,4 +13,4 @@ All 48 sentences from the 27 December 2026 run (`deployed.jsonl`) were read besi
 | Home oxygen | "... but the CMA said that fewer suppliers would still limit choice" | The quote covers only the parties' argument, not the CMA's reply |
 | Care homes | "... focusing on operators rather than building ownership" | The quote says only that competition is local |
 
-The likely fix is to make the model state whose view each quote is (the CMA, the parties or a third party) and to check that against the passage. It should be tested on new questions, not on these.
+These led to the second check in `answer.py` and the speaker rules in `guard.py`, which now reject all six. The result on new questions is in [heldout-review.md](heldout-review.md).
