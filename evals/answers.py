@@ -95,6 +95,7 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, default=Path("evals/results"))
     p.add_argument("--limit", type=int)
     p.add_argument("--url", help="evaluate a deployed CaseLens instead of a local model")
+    p.add_argument("--injection-only", action="store_true", help="run just the prompt-injection attacks")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     if args.url:
@@ -109,6 +110,10 @@ if __name__ == "__main__":
         raise SystemExit("set CASELENS_LLM_BASE_URL and CASELENS_LLM_MODEL first")
     name = re.sub(r"[^\w.-]+", "-", config.LLM_MODEL)
     index = Index()
+    if args.injection_only:
+        with (args.out / f"{name}-injection.jsonl").open("w") as log:
+            print(redteam(index, log))
+        raise SystemExit
     with (args.out / f"{name}.jsonl").open("w") as log:
         result = {"model": config.LLM_MODEL, "date": time.strftime("%Y-%m-%d"), "index": index.stats(),
                   "questions": score(lambda q: answer(index, q), QUESTIONS[: args.limit], log),

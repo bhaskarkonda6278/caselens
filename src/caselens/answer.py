@@ -41,7 +41,7 @@ def chat(messages: list[dict]) -> tuple[str, dict]:
     headers = {"Authorization": f"Bearer {config.LLM_API_KEY}"} if config.LLM_API_KEY else {}
     try:
         r = httpx.post(
-            config.LLM_BASE_URL.rstrip("/") + "/chat/completions", headers=headers, timeout=180,
+            config.LLM_BASE_URL.rstrip("/") + "/chat/completions", headers=headers, timeout=config.LLM_TIMEOUT,
             json={"model": config.LLM_MODEL, "messages": messages, "temperature": 0, "max_tokens": 2000,
                   "response_format": {"type": "json_object"}},
         )

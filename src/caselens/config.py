@@ -10,6 +10,7 @@ MODEL_DIR = Path(os.getenv("CASELENS_MODEL_DIR", "models/minilm"))
 LLM_BASE_URL = os.getenv("CASELENS_LLM_BASE_URL", "")
 LLM_API_KEY = os.getenv("CASELENS_LLM_API_KEY", "")
 LLM_MODEL = os.getenv("CASELENS_LLM_MODEL", "")
+LLM_TIMEOUT = float(os.getenv("CASELENS_LLM_TIMEOUT", "60"))
 
 ASKS_PER_MINUTE = int(os.getenv("CASELENS_ASKS_PER_MINUTE", "3"))
 ASKS_PER_DAY = int(os.getenv("CASELENS_ASKS_PER_DAY", "80"))
