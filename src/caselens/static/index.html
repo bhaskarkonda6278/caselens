@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CaseLens: UK merger decisions</title>
+<style>
+:root{--ink:#17202a;--soft:#566270;--line:#d5dbe1;--paper:#fff;--wash:#f4f6f8;--accent:#0b5c6b;--bad:#8a3b12}
+@media(prefers-color-scheme:dark){:root{--ink:#e8ecf0;--soft:#a3aeb9;--line:#36414c;--paper:#141a20;--wash:#1c242c;--accent:#6cc5d4;--bad:#f0a57d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Georgia,'Times New Roman',serif}
+main{max-width:760px;margin:0 auto;padding:40px 16px 72px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}
+h2{font-size:18px;margin:32px 0 8px}
+p{margin:0 0 12px}.soft,.meta{color:var(--soft)}
+.meta,button,input,summary,code{font:14px/1.45 system-ui,sans-serif}
+form{display:flex;gap:8px;margin:22px 0 10px}
+input{flex:1;min-width:0;font-size:16px;padding:11px 12px;border:1px solid var(--soft);border-radius:4px;background:var(--paper);color:var(--ink)}
+button{cursor:pointer;border:1px solid var(--accent);border-radius:4px;padding:10px 16px;background:var(--accent);color:var(--paper);font-weight:600}
+button.example{display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px 0;border:0;background:none;color:var(--accent);font-weight:400;text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.claim{padding:16px 0;border-top:1px solid var(--line)}
+blockquote{margin:8px 0;padding:10px 14px;background:var(--wash)}
+a{color:var(--accent)}
+details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer}
+details p{font-size:15px;margin:10px 0 0}
+.bad{color:var(--bad)}
+code{background:var(--wash);padding:2px 5px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>What have UK merger decisions said?</h1>
+<p class="soft">Ask about Competition and Markets Authority merger cases opened since 2024. Each sentence in an answer has a quotation that was checked, word for word, against the decision.</p>
+<form id="form"><input id="q" aria-label="Question" maxlength="500" minlength="8" required placeholder="Ask about a case, a market or a legal test"><button id="go">Ask</button></form>
+<div id="examples">
+<button class="example" type="button">When does the CMA accept that a merging firm would have exited the market anyway?</button>
+<button class="example" type="button">Why was the CMA concerned about home oxygen services?</button>
+<button class="example" type="button">How has the CMA used internal documents as evidence of close competition?</button>
+</div>
+<div id="out" aria-live="polite"></div>
+<h2>Use it from Claude</h2>
+<p>The same index is an MCP server. Add this address as a connector: <code id="mcp"></code></p>
+<p class="meta" id="status"></p>
+<p class="meta">A research demo, not legal advice. A checked quotation shows that the words are in the decision; it does not prove that the summary reads them correctly, so open the source. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. Not affiliated with the CMA.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id), out = $('out');
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const link = (href, text) => { const a = el('a', text); if (href.startsWith('https://')) a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; };
+$('mcp').textContent = location.origin + '/mcp/';
+fetch('/health').then(r => r.json()).then(h => {
+  $('status').textContent = `${h.cases} cases, ${h.documents} documents and ${h.passages.toLocaleString('en-GB')} passages. Last checked against GOV.UK: ${new Date(h.synced_at).toLocaleString('en-GB', {dateStyle: 'long', timeStyle: 'short'})}.`;
+}).catch(() => { $('status').textContent = 'The index status could not be loaded.'; });
+document.querySelectorAll('.example').forEach(b => b.addEventListener('click', () => { $('q').value = b.textContent; $('form').requestSubmit(); }));
+function show(d) {
+  out.replaceChildren();
+  if (d.status === 'answered') {
+    out.append(el('h2', 'Answer'));
+    d.claims.forEach(c => { const box = el('div', '', 'claim'), src = el('p', '', 'meta'); src.append(link(c.url, c.citation)); box.append(el('p', c.text), el('blockquote', c.quote), src); out.append(box); });
+  } else out.append(el('h2', d.status === 'not_found' ? 'No supported answer' : 'Passages'), el('p', d.answer));
+  if (d.rejected.length) { const n = d.rejected.length; out.append(el('p', `${n} draft ${n > 1 ? 'claims were' : 'claim was'} rejected because the evidence did not check out.`, 'meta bad')); }
+  if (d.passages.length) {
+    out.append(el('h2', 'Passages searched'));
+    d.passages.forEach(p => { const x = el('details'), src = el('p', '', 'meta'); src.append(link(p.url, 'Open the source page')); x.append(el('summary', p.citation), el('p', p.text), src); out.append(x); });
+  }
+}
+$('form').addEventListener('submit', async e => {
+  e.preventDefault(); $('go').disabled = true; $('go').textContent = 'Checking';
+  out.replaceChildren(el('p', 'Searching the decisions and checking each quotation.', 'soft'));
+  try {
+    const r = await fetch('/api/ask', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question: $('q').value})});
+    const d = await r.json();
+    if (r.ok) show(d); else out.replaceChildren(el('p', typeof d.detail === 'string' ? d.detail : 'Please ask a question of 8 to 500 characters.', 'bad'));
+  } catch { out.replaceChildren(el('p', 'The service did not respond. Please try again.', 'bad')); }
+  $('go').disabled = false; $('go').textContent = 'Ask';
+});
+</script>
+</body>
+</html>

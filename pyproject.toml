@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "caselens"
+version = "0.1.0"
+description = "MCP server and cited question answering over live CMA merger cases"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+  "mcp>=2.4,<3",
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "httpx>=0.28",
+  "pypdf>=5",
+  "numpy>=2",
+  "onnxruntime>=1.20",
+  "tokenizers>=0.21,<1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[project.scripts]
+caselens = "caselens.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+caselens = ["static/*"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

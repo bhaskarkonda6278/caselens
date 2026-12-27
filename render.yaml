@@ -1,0 +1,16 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: caselens
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: CASELENS_LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: CASELENS_LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: CASELENS_LLM_API_KEY
+        sync: false # typed into the Render dashboard, never stored in the repo

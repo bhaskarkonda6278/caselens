@@ -1,0 +1,37 @@
+name: Refresh index
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: refresh
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Start from the last published index
+        run: |
+          before=0
+          if gh release view index >/dev/null 2>&1; then
+            caselens fetch
+            before=$(python -c "import sqlite3; print(sqlite3.connect('data/caselens.db').execute('select count(*) from cases').fetchone()[0])")
+          fi
+          echo "before=$before" >> "$GITHUB_ENV"
+      - run: caselens sync
+      - name: Check retrieval has not got worse
+        run: python evals/retrieval.py --min-hit 0.8
+      - name: Check and publish
+        run: |
+          caselens pack --cases-before "$before"
+          gh release view index >/dev/null 2>&1 || gh release create index --latest=false --title "Search index" --notes "Rebuilt daily from GOV.UK. Contains public sector information licensed under the Open Government Licence v3.0."
+          gh release upload index data/caselens.db.gz --clobber
