@@ -2,6 +2,8 @@ import json
 
 from caselens.answer import answer, parse_reply
 
+Q = "What combined share of widgets did the CMA find in Scotland?"
+
 
 def scripted(*replies):
     calls = []
@@ -16,12 +18,10 @@ def scripted(*replies):
 
 
 def claim(index, **over):
-    hit = index.search("combined share widgets Scotland", 1)[0]
-    return {"text": "The CMA found a combined share of 62 per cent.", "passage_id": hit.id,
+    texts = [h.text for h in index.search(Q, 6)]
+    label = next(i for i, t in enumerate(texts, 1) if "combined share" in t)
+    return {"text": "The CMA found a combined share of 62 per cent.", "passage_id": label,
             "quote": "Alpha and Beta are close competitors in the supply of widgets"} | over
-
-
-Q = "What combined share of widgets did the CMA find in Scotland?"
 
 
 def test_supported_claim_is_answered_with_citation(index):
@@ -42,6 +42,11 @@ def test_unsupported_text_never_reaches_the_reader(index):
     bad = {"claims": [claim(index, text="SECRET WRONG CLAIM", quote="words that are not in any passage at all")]}
     r = answer(index, Q, llm=scripted(bad, bad))
     assert r["status"] == "not_found" and "SECRET" not in r["answer"] and r["claims"] == []
+
+
+def test_real_quote_with_the_wrong_label_is_relabelled_not_reworded(index):
+    r = answer(index, Q, llm=scripted({"claims": [claim(index, passage_id=99)]}))
+    assert r["status"] == "answered" and "para 1" in r["claims"][0]["citation"]
 
 
 def test_model_can_decline(index):

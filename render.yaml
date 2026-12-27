@@ -8,9 +8,11 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
+      - key: FORWARDED_ALLOW_IPS # Render's proxy sets the caller's address; without this all visitors share one limit
+        value: "*"
       - key: CASELENS_LLM_BASE_URL
         value: https://api.groq.com/openai/v1
       - key: CASELENS_LLM_MODEL
-        value: openai/gpt-oss-120b
+        value: openai/gpt-oss-20b
       - key: CASELENS_LLM_API_KEY
         sync: false # typed into the Render dashboard, never stored in the repo

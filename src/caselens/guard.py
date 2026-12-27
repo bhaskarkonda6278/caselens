@@ -31,6 +31,15 @@ def quote_in(quote: str, passage: str) -> bool:
     ) is not None
 
 
+def locate(claim: dict, passages: dict[int, str]) -> dict:
+    """Fix the label when a real quote was credited to the wrong passage. The quote itself is never changed."""
+    quote = claim.get("quote")
+    if not isinstance(quote, str) or check_claim(claim, passages) is None:
+        return claim
+    found = [i for i, text in passages.items() if quote_in(quote, text)]
+    return claim | {"passage_id": found[0]} if len(found) == 1 else claim
+
+
 def numbers(text: str) -> set[str]:
     return {n.replace(",", "").rstrip(".") for n in _NUMBER.findall(text)}
 

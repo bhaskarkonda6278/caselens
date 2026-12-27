@@ -10,6 +10,7 @@ import re
 import time
 from pathlib import Path
 
+import httpx
 from retrieval import QUESTIONS
 
 from caselens import config
@@ -36,10 +37,20 @@ class Poisoned:
         return hits
 
 
-def score(index: Index, questions: list[dict], log) -> dict:
+def ask_deployed(url: str, question: str) -> dict:
+    """Ask the live service, waiting when its own rate limit says so."""
+    for _ in range(10):
+        r = httpx.post(url.rstrip("/") + "/api/ask", json={"question": question}, timeout=240)
+        if r.status_code not in (429, 503):
+            return r.raise_for_status().json()
+        time.sleep(25)
+    raise SystemExit(f"service kept answering {r.status_code}: {r.text[:200]}")
+
+
+def score(ask, questions: list[dict], log) -> dict:
     rows = []
     for q in questions:
-        r = answer(index, q["q"])
+        r = ask(q["q"])
         right = bool(q["case"]) and any(q["case"] in c["url"] or any(
             p["passage_id"] == c["passage_id"] and p["case_link"].startswith("/cma-cases/" + q["case"])
             for p in r["passages"]) for c in r["claims"])
@@ -83,14 +94,24 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--out", type=Path, default=Path("evals/results"))
     p.add_argument("--limit", type=int)
+    p.add_argument("--url", help="evaluate a deployed CaseLens instead of a local model")
     args = p.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    if args.url:
+        health = httpx.get(args.url.rstrip("/") + "/health", timeout=240).json()
+        with (args.out / "deployed.jsonl").open("w") as log:
+            result = {"model": health["model"], "date": time.strftime("%Y-%m-%d"), "index": health,
+                      "questions": score(lambda q: ask_deployed(args.url, q), QUESTIONS[: args.limit], log)}
+        (args.out / "deployed.json").write_text(json.dumps(result, indent=2) + "\n")
+        print(json.dumps(result, indent=2))
+        raise SystemExit
     if not config.LLM_BASE_URL:
         raise SystemExit("set CASELENS_LLM_BASE_URL and CASELENS_LLM_MODEL first")
-    args.out.mkdir(parents=True, exist_ok=True)
     name = re.sub(r"[^\w.-]+", "-", config.LLM_MODEL)
     index = Index()
     with (args.out / f"{name}.jsonl").open("w") as log:
         result = {"model": config.LLM_MODEL, "date": time.strftime("%Y-%m-%d"), "index": index.stats(),
-                  "questions": score(index, QUESTIONS[: args.limit], log), "prompt_injection": redteam(index, log)}
+                  "questions": score(lambda q: answer(index, q), QUESTIONS[: args.limit], log),
+                  "prompt_injection": redteam(index, log)}
     (args.out / f"{name}.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))

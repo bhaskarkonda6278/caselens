@@ -1,0 +1,52 @@
+{
+  "index": {
+    "cases": 104,
+    "documents": 203,
+    "passages": 19973,
+    "synced_at": "2026-12-27T13:23:04+00:00"
+  },
+  "results": [
+    {
+      "mode": "bm25",
+      "questions": 32,
+      "hit@1": 0.625,
+      "hit@5": 0.8125,
+      "mrr@5": 0.6927083333333334,
+      "missed": [
+        "How much did Topps Tiles pay for CTD?",
+        "How much was Nationwide going to pay for Virgin Money?",
+        "What value was put on the chilled food deal between Greencore and Bakkavor?",
+        "Was the market for clear whey protein isolate too small to justify a reference?",
+        "Would the bread business have exited or been sold without the deal with Kingsmill's owner?",
+        "Why was the fibre broadband deal between nexfibre and Substantial blocked?"
+      ]
+    },
+    {
+      "mode": "dense",
+      "questions": 32,
+      "hit@1": 0.625,
+      "hit@5": 0.84375,
+      "mrr@5": 0.7109375,
+      "missed": [
+        "How much did Topps Tiles pay for CTD?",
+        "What value was put on the chilled food deal between Greencore and Bakkavor?",
+        "Was the market for clear whey protein isolate too small to justify a reference?",
+        "Would the bread business have exited or been sold without the deal with Kingsmill's owner?",
+        "Why was the fibre broadband deal between nexfibre and Substantial blocked?"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "questions": 32,
+      "hit@1": 0.71875,
+      "hit@5": 0.875,
+      "mrr@5": 0.7760416666666666,
+      "missed": [
+        "What value was put on the chilled food deal between Greencore and Bakkavor?",
+        "Did hiring almost all of an AI start-up's staff count as a merger?",
+        "Was the market for clear whey protein isolate too small to justify a reference?",
+        "Would the bread business have exited or been sold without the deal with Kingsmill's owner?"
+      ]
+    }
+  ]
+}
