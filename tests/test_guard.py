@@ -126,3 +126,18 @@ def test_the_decision_itself_is_not_a_company_document():
     verdict = {"holder": "document", "supported": True}
     assert holder_of(verdict, "Topps acquired CTD <<for a total consideration of £9 million>>") == "fact"
     assert holder_of(verdict, "An internal document gives <<a total consideration of £9 million>>") == "document"
+
+
+def test_the_cmas_own_words_are_not_credited_to_a_company():
+    context = "The CMA found that rivalry was weak. <<Neither firm has plans to compete closer with the other>>"
+    verdict = {"holder": "parties", "supported": True}
+    assert "CMA's own words" in check_audit("Alpha said that neither firm plans to compete closer.", verdict, context)
+    assert check_audit("Neither firm plans to compete closer.", verdict, context) is None
+
+
+def test_the_phase_1_test_is_not_hardened_into_a_finding():
+    quote = "the merger gives rise to a realistic prospect of a substantial lessening of competition"
+    claim = {"passage_id": 1, "quote": quote}
+    passages = {1: f"The CMA found that {quote}."}
+    assert "legal test" in check_claim(claim | {"text": "The CMA found the merger would lead to an SLC."}, passages)
+    assert check_claim(claim | {"text": "The CMA found a realistic prospect of an SLC."}, passages) is None

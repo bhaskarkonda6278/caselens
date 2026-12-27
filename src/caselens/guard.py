@@ -118,6 +118,9 @@ def check_claim(claim: dict, passages: dict[int, str], known: str = "") -> str |
     if screen(quote)[1] or screen(text)[1]:
         return "reads as an instruction to an AI system"
     evidence = f"{quote} {known}"
+    if "realistic prospect" in normalise(quote) and _LESSENING.search(text) and not re.search(
+            r"realistic prospect|\b(may|might|could)\b", text, re.I):
+        return 'leaves out the legal test: the quote says only "a realistic prospect"'
     extra = numbers(text) - numbers(evidence)
     if extra:
         return f"number not in the quote: {', '.join(sorted(extra))}"
@@ -191,11 +194,21 @@ def speaker_in(context: str) -> str | None:
     return next((holder for holder, pattern in _SPEAKERS if pattern.search(text)), None)
 
 
+# Signs that a decision is reporting someone else, and the same signs in a claim.
+_REPORTED = re.compile(r"\b(submit\w*|submission\w*|argu\w+|contend\w*|told|sa(?:id|ys?)|stat(?:ed|es|ing)|"
+                       r"views?|viewed|respon\w+|indicat\w+|not(?:ed|es|ing)|according|suggest\w*|expla\w+|express\w*|claim\w*|rated|"
+                       r"identified|provided|considered|believed?|documents?|research|surveys?|e-?mails?)\b", re.I)
+_OTHERS_SAY = re.compile(r"\b(said|says|argued?s?|submitted|claimed|contended|told|stated)\b", re.I)
+_LESSENING = re.compile(r"\bSLCs?\b|\bsubstantial\w* less?en\w*|\blessening of competition\b", re.I)
+
+
 def holder_of(verdict: dict, context: str = "") -> str:
     """The label shown to the reader. The decision's own words win over the auditor's guess."""
     holder = speaker_in(context) or verdict["holder"]
     if holder == "document" and context and not _DOCUMENT.search(context):
         return "fact"  # the auditor called the decision itself a document
+    if holder in ("parties", "third_party") and context and not _REPORTED.search(context):
+        return "cma"  # nothing here reports anyone else, so these are the CMA's own words
     return holder
 
 
@@ -209,6 +222,9 @@ def check_audit(claim_text: str, verdict: dict | None, context: str = "") -> str
     holder = holder_of(verdict, context)
     if _CMA_SAYS.search(claim_text) and holder not in ("cma", "fact"):
         return f"credits the CMA with a view held by {HOLDERS[holder]}"
+    if holder == "cma" and context and _OTHERS_SAY.search(claim_text) and not _CMA_SAYS.search(claim_text) \
+            and not _REPORTED.search(context):
+        return "credits somebody else with the CMA's own words"
     if verdict.get("supported") is not True or verdict.get("added"):
         return "says more than its quote, or does not say whose view it is"
     return None

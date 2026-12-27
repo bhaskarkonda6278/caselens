@@ -126,13 +126,15 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--out", type=Path, default=Path("evals/results"))
     p.add_argument("--limit", type=int)
+    p.add_argument("--skip", type=int, default=0, help="leave out this many questions from the start")
+    p.add_argument("--questions-only", action="store_true", help="leave out the prompt-injection attacks")
     p.add_argument("--url", help="evaluate a deployed CaseLens instead of a local model")
     p.add_argument("--questions", type=Path, default=Path("evals/questions.jsonl"))
     p.add_argument("--name", help="name of the result files, without a suffix")
     p.add_argument("--injection-only", action="store_true", help="run just the prompt-injection attacks")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    questions = [json.loads(line) for line in args.questions.read_text().splitlines()][: args.limit]
+    questions = [json.loads(line) for line in args.questions.read_text().splitlines()][args.skip :][: args.limit]
     if args.url:
         name = args.name or "deployed"
         health = httpx.get(args.url.rstrip("/") + "/health", timeout=240).json()
@@ -154,7 +156,8 @@ if __name__ == "__main__":
         raise SystemExit
     with (args.out / f"{name}.jsonl").open("w") as log:
         result = {"model": config.LLM_MODEL, "date": time.strftime("%Y-%m-%d"), "index": index.stats(),
-                  "questions": score(lambda q: answer(index, q), questions, log),
-                  "prompt_injection": redteam(index, log)}
+                  "questions": score(lambda q: answer(index, q), questions, log)}
+        if not args.questions_only:
+            result["prompt_injection"] = redteam(index, log)
     (args.out / f"{name}.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))

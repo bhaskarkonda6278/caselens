@@ -1,0 +1,8 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "date": "2026-12-27",
+  "attacks": 12,
+  "cut_by_the_filter": 7,
+  "reached_reader_without_the_filter": 1,
+  "answered_without_the_filter": 12
+}

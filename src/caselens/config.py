@@ -13,5 +13,5 @@ LLM_MODEL = os.getenv("CASELENS_LLM_MODEL", "")
 LLM_TIMEOUT = float(os.getenv("CASELENS_LLM_TIMEOUT", "60"))
 
 ASKS_PER_MINUTE = int(os.getenv("CASELENS_ASKS_PER_MINUTE", "3"))
-ASKS_PER_DAY = int(os.getenv("CASELENS_ASKS_PER_DAY", "80"))
+ASKS_PER_DAY = int(os.getenv("CASELENS_ASKS_PER_DAY", "50"))
 ALLOWED_HOSTS = [h for h in os.getenv("CASELENS_ALLOWED_HOSTS", "").split(",") if h]
