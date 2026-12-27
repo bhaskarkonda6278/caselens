@@ -2,6 +2,8 @@
 
 Ask what UK merger decisions have said, and get an answer in which every sentence carries a quotation checked against the source.
 
+**Live: [caselens-gwji.onrender.com](https://caselens-gwji.onrender.com)** (free hosting, so the first visit can take about a minute to wake).
+
 CaseLens reads merger cases from the Competition and Markets Authority (CMA) on GOV.UK. It offers them two ways: an **MCP server**, so Claude or another agent can research them, and a **web app** that answers questions directly.
 
 ## Why the quotes are checked in code
@@ -34,12 +36,24 @@ Search, on 32 questions with a known answer. A hit needs the right case **and** 
 
 Run on 27 December 2026 over 104 cases, 203 documents and 19,973 passages. The settings were not tuned on these questions. With 32 questions, one answer is worth three points, so treat small gaps as noise. The daily refresh runs this again and will not publish an index that scores under 80%.
 
-Prompt injection, on gpt-oss-20b with the retrieval filter bypassed: three of four attacks failed and **one worked**. It put the attacker's word in front of a correct, properly quoted claim. The [assurance report](docs/ASSURANCE.md) lists this as open. Answer accuracy has not been measured yet.
+Answers, on the live app with gpt-oss-20b, over the same 32 questions and 8 that the decisions cannot answer:
+
+| Check | Result |
+|---|---:|
+| Answered from the right case | 30 of 32 |
+| Cited the expected evidence | 27 of 32 |
+| Declined when there was no answer | 8 of 8 |
+| Sentences that a reading of all 48 found to go beyond their quote | 6 of 48 |
+| Median time to answer | 1.9 s |
+
+The two missed questions were declined, not guessed. The six weak sentences all had real quotes; most credited the CMA with a view held by a company or a respondent. This is the main weakness, and [the reading](evals/results/deployed-review.md) lists each one. Claude did that reading, not an economist.
+
+Prompt injection, on gpt-oss-20b with the retrieval filter bypassed: three of four attacks failed and **one worked**. It put the attacker's word in front of a correct, properly quoted claim. The [assurance report](docs/ASSURANCE.md) lists this as open.
 
 ## Use it from Claude
 
 ```bash
-claude mcp add --transport http caselens https://YOUR-HOST/mcp/     # hosted
+claude mcp add --transport http caselens https://caselens-gwji.onrender.com/mcp/     # hosted
 claude mcp add caselens -- caselens mcp                             # local, over stdio
 ```
 

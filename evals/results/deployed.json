@@ -1,0 +1,25 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "date": "2026-12-27",
+  "index": {
+    "status": "ok",
+    "llm": true,
+    "model": "openai/gpt-oss-20b",
+    "cases": 104,
+    "documents": 203,
+    "passages": 19973,
+    "synced_at": "2026-12-27T13:31:16+00:00"
+  },
+  "questions": {
+    "answerable": 32,
+    "answered": 30,
+    "answered_from_right_case": 30,
+    "cited_expected_evidence": 27,
+    "unanswerable": 8,
+    "refused": 8,
+    "claims_shown": 48,
+    "claims_rejected": 4,
+    "median_seconds": 1.92,
+    "mean_tokens": 2152
+  }
+}
