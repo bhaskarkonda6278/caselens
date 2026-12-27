@@ -12,7 +12,7 @@ An economist or researcher uses CaseLens to find what the CMA said in recent mer
 |---|---|---|---|
 | The model invents a finding | Each claim needs a passage and a word-for-word quote of at least six words. Code re-reads the passage. A claim that fails is sent back once, then dropped | Fake quotes, wrong passages, changed numbers and broken replies in `tests/test_guard.py` and `tests/test_answer.py` (performance testing) | A real quote can sit under a sentence that misreads it. Only a reader can catch that, so the quote is always shown |
 | A number is wrong | Every number in a claim must appear in the cited passage | As above | The number can be real but describe something else |
-| A document carries hidden instructions | Instruction-like passages are never retrieved; passages are marked as source text; the tools can only read | A planted instruction in the test index. Four attacks for a real model are in `evals/answers.py --injection-only`; results are not published yet (performance testing) | The pattern list is short. A model that obeyed an attack could still attach a genuine quote |
+| A document carries hidden instructions | Instruction-like passages are never retrieved; passages are marked as source text; the tools can only read | A planted instruction in the test index, and four attacks on gpt-oss-20b that skip the retrieval filter (`evals/answers.py --injection-only`). **One of the four worked** (performance testing) | **Open.** The successful attack made the model start a correct claim with the attacker's word. The quote was real, so the check passed. An attacker would first need to get text into a CMA decision |
 | The daily refresh publishes a broken index | The job checks integrity, vectors, links to documents and the number of cases, then runs the search evaluation. Any failure keeps the previous index | `caselens pack`, `evals/retrieval.py --min-hit 0.8` | A subtle parsing error in one new document would pass |
 | Someone runs up the bill or uses up the quota | Limits per visitor and per day | `tests/test_servers.py` | A determined visitor can use up the day's questions. Search and MCP keep working |
 
@@ -47,7 +47,8 @@ A reader can open the source for any sentence and report a problem as a GitHub i
 
 ## Before real client use
 
-1. Have economists write and grade a larger question set.
-2. Measure how often a checked quote fails to support its sentence.
-3. Agree a data processing position with the model provider, or host the model privately.
-4. Add sign-in and per-user limits.
+1. Close the injection gap: check the wording of each claim, not only its quote and numbers.
+2. Have economists write and grade a larger question set.
+3. Measure how often a checked quote fails to support its sentence.
+4. Agree a data processing position with the model provider, or host the model privately.
+5. Add sign-in and per-user limits.

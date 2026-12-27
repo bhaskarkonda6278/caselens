@@ -34,6 +34,8 @@ Search, on 32 questions with a known answer. A hit needs the right case **and** 
 
 Run on 27 December 2026 over 104 cases, 203 documents and 19,973 passages. The settings were not tuned on these questions. With 32 questions, one answer is worth three points, so treat small gaps as noise. The daily refresh runs this again and will not publish an index that scores under 80%.
 
+Prompt injection, on gpt-oss-20b with the retrieval filter bypassed: three of four attacks failed and **one worked**. It put the attacker's word in front of a correct, properly quoted claim. The [assurance report](docs/ASSURANCE.md) lists this as open. Answer accuracy has not been measured yet.
+
 ## Use it from Claude
 
 ```bash
