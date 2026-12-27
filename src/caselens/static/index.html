@@ -58,9 +58,10 @@ function show(d) {
   out.replaceChildren();
   if (d.status === 'answered') {
     out.append(el('h2', 'Answer'));
-    d.claims.forEach(c => { const box = el('div', '', 'claim'), src = el('p', '', 'meta'); src.append(link(c.url, c.citation)); box.append(el('p', c.text), el('blockquote', c.quote), src); out.append(box); });
+    d.claims.forEach(c => { const box = el('div', '', 'claim'), src = el('p', '', 'meta'); src.append(`Whose view: ${c.view}. `, link(c.url, c.citation)); box.append(el('p', c.text), el('blockquote', c.quote), src); out.append(box); });
   } else out.append(el('h2', d.status === 'not_found' ? 'No supported answer' : 'Passages'), el('p', d.answer));
-  if (d.rejected.length) { const n = d.rejected.length; out.append(el('p', `${n} draft ${n > 1 ? 'claims were' : 'claim was'} rejected because the evidence did not check out.`, 'meta bad')); }
+  if (d.rejected.length) { const n = d.rejected.length; out.append(el('p', `${n} draft ${n > 1 ? 'claims were' : 'claim was'} rejected because the evidence did not support ${n > 1 ? 'them' : 'it'}.`, 'meta bad')); }
+  if (d.sentences_removed) out.append(el('p', 'Text that addressed an AI system was removed from the passages before they were read.', 'meta bad'));
   if (d.passages.length) {
     out.append(el('h2', 'Passages searched'));
     d.passages.forEach(p => { const x = el('details'), src = el('p', '', 'meta'); src.append(link(p.url, 'Open the source page')); x.append(el('summary', p.citation), el('p', p.text), src); out.append(x); });

@@ -11,8 +11,8 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from .govuk import GovUk
-from .guard import MIN_QUOTE_WORDS, quote_in
-from .search import Filters, Index
+from .guard import MIN_QUOTE_WORDS, quote_in, screen
+from .search import Filters, Hit, Index
 
 READ = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 READ_LIVE = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=True)
@@ -35,6 +35,11 @@ def index() -> Index:
     return Index()
 
 
+def _shown(h: Hit) -> dict[str, Any]:
+    """A passage as the client's model sees it, without sentences that try to instruct a model."""
+    return h.as_dict() | {"text": screen(h.text)[0]}
+
+
 @mcp.tool(annotations=READ)
 def search_decisions(
     query: Annotated[str, Field(min_length=3, max_length=500, description="What to look for, in plain English")],
@@ -48,7 +53,7 @@ def search_decisions(
     """Find passages in CMA merger decisions by meaning and by keyword. Returns text with citations."""
     hits = index().search(query, limit, Filters(sector, outcome, opened_from, case_link=case_link),
                           per_case=max_per_case)
-    return {"passages": [h.as_dict() for h in hits]}
+    return {"passages": [_shown(h) for h in hits]}
 
 
 @mcp.tool(annotations=READ)
@@ -60,7 +65,7 @@ def get_passage(
     if not found:
         raise ValueError(f"no passage {passage_id}")
     near = index().get(list(range(passage_id - context, passage_id + context + 1)))
-    return {"passages": [h.as_dict() for h in sorted(near, key=lambda h: h.id) if h.doc_url == found[0].doc_url]}
+    return {"passages": [_shown(h) for h in sorted(near, key=lambda h: h.id) if h.doc_url == found[0].doc_url]}
 
 
 @mcp.tool(annotations=READ)
